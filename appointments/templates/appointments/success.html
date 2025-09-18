@@ -1,0 +1,216 @@
+{% extends 'appointments/base.html' %} {% block title %}Appointment Confirmed -
+Classic Cuts Barbershop{% endblock %} {% block content %}
+<div style="max-width: 600px; margin: 0 auto; text-align: center">
+  <div class="card">
+    <div style="color: #27ae60; font-size: 4rem; margin-bottom: 1rem">✅</div>
+    <h1 style="color: #2c3e50; margin-bottom: 1rem">Appointment Confirmed!</h1>
+    <p style="font-size: 1.1rem; color: #666; margin-bottom: 2rem">
+      Thank you for booking with Classic Cuts. Your appointment has been
+      successfully scheduled.
+    </p>
+
+    <div
+      style="
+        background-color: #f8f9fa;
+        padding: 2rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        text-align: left;
+      "
+    >
+      <h3 style="color: #2c3e50; margin-bottom: 1rem; text-align: center">
+        Appointment Details
+      </h3>
+
+      <div style="display: grid; gap: 1rem">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Customer:</strong>
+          <span>{{ appointment.customer_name }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Email:</strong>
+          <span>{{ appointment.customer_email }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Phone:</strong>
+          <span>{{ appointment.customer_phone }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Barber:</strong>
+          <span>{{ appointment.barber.name }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Service:</strong>
+          <span>{{ appointment.service.name }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Date:</strong>
+          <span>{{ appointment.appointment_date|date:"F d, Y" }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Time:</strong>
+          <span>{{ appointment.appointment_time|time:"g:i A" }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+          "
+        >
+          <strong>Price:</strong>
+          <span>${{ appointment.service.price }}</span>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+          "
+        >
+          <strong>Status:</strong>
+          <span class="status-badge status-{{ appointment.status }}"
+            >{{ appointment.get_status_display }}</span
+          >
+        </div>
+
+        {% if appointment.notes %}
+        <div
+          style="
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #ddd;
+          "
+        >
+          <strong>Special Requests:</strong>
+          <p style="margin-top: 0.5rem; color: #666">{{ appointment.notes }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div
+      style="
+        background-color: #e8f4fd;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+      "
+    >
+      <h4 style="color: #2c3e50; margin-bottom: 1rem">
+        📧 Confirmation Email Sent
+      </h4>
+      <p style="color: #666; font-size: 0.9rem">
+        A confirmation email has been sent to
+        <strong>{{ appointment.customer_email }}</strong>
+        with all the appointment details.
+      </p>
+    </div>
+
+    <div
+      style="
+        background-color: #fff3cd;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+      "
+    >
+      <h4 style="color: #856404; margin-bottom: 1rem">
+        ⏰ Important Reminders
+      </h4>
+      <ul style="text-align: left; color: #856404; font-size: 0.9rem">
+        <li>Please arrive 10 minutes before your appointment time</li>
+        <li>
+          If you need to reschedule, please call us at least 24 hours in advance
+        </li>
+        <li>Bring a valid ID for your appointment</li>
+        <li>Payment can be made by cash or card</li>
+      </ul>
+    </div>
+
+    <div
+      style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap"
+    >
+      <a href="{% url 'home' %}" class="btn">Back to Home</a>
+      <a href="{% url 'book_appointment' %}" class="btn btn-secondary"
+        >Book Another</a
+      >
+    </div>
+  </div>
+
+  <div
+    style="
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background-color: #f8f9fa;
+      border-radius: 10px;
+    "
+  >
+    <h4 style="color: #2c3e50; margin-bottom: 1rem">📍 Visit Us</h4>
+    <p style="color: #666">
+      <strong>Classic Cuts Barbershop</strong><br />
+      123 Main Street, Your City<br />
+      Phone: (555) 123-4567<br />
+      Hours: Monday - Saturday, 9:00 AM - 6:00 PM
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'appointments/base.html' %}
+
+{% block title %}All Appointments - Classic Cuts Barbershop{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h1 style="color: #2c3e50;">All Appointments</h1>
+        <a href="{% url 'book_appointment' %}" class="btn">Book New Appointment</a>
+    </div>
+    
+    {% if appointments %}
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Customer</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Contact</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Barber</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Service</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Date & Time</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Status</th>
+                        <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #ddd; color: #2c3e50;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr style="border-bottom: 1px solid #eee;" id="appointment-{{ appointment.id }}">
+                        <td style="padding: 1rem;">
+                            <div>
+                                <strong>{{ appointment.customer_name }}</strong>
+                                {% if appointment.notes %}
+                                    <div style="font-size: 0.8rem; color: #666; margin-top: 0.25rem;">
+                                        📝 {{ appointment.notes|truncatechars:50 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td style="padding: 1rem;">
+                            <div style="font-size: 0.9rem;">
+                                <div>📧 {{ appointment.customer_email }}</div>
+                                <div style="margin-top: 0.25rem;">📞 {{ appointment.customer_phone }}</div>
+                            </div>
+                        </td>
+                        <td style="padding: 1rem;">{{ appointment.barber.name }}</td>
+                        <td style="padding: 1rem;">
+                            <div>
+                                <strong>{{ appointment.service.name }}</strong>
+                                <div style="font-size: 0.8rem; color: #666;">₹{{ appointment.service.price }} • {{ appointment.service.duration_minutes }}min</div>
+                            </div>
+                        </td>
+                        <td style="padding: 1rem;">
+                            <div>
+                                <strong>{{ appointment.appointment_date|date:"M d, Y" }}</strong>
+                                <div style="color: #666;">{{ appointment.appointment_time|time:"g:i A" }}</div>
+                            </div>
+                        </td>
+                        <td style="padding: 1rem;">
+                            <span class="status-badge status-{{ appointment.status }}" id="status-{{ appointment.id }}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Summary Statistics -->
+        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #ddd;">
+            <h3 style="color: #2c3e50; margin-bottom: 1rem;">Appointment Summary</h3>
+            <div class="grid grid-2">
+                <div style="text-align: center; padding: 1rem; background-color: #f8f9fa; border-radius: 5px;">
+                    <div style="font-size: 2rem; font-weight: bold; color: #e74c3c;">{{ appointments.count }}</div>
+                    <div style="color: #666;">Total Appointments</div>
+                </div>
+                <div style="text-align: center; padding: 1rem; background-color: #f8f9fa; border-radius: 5px;">
+                    <div style="font-size: 2rem; font-weight: bold; color: #27ae60;">
+                        {% with confirmed_count=appointments|length %}
+                            {% for appointment in appointments %}
+                                {% if appointment.status == 'confirmed' %}{{ forloop.counter0|add:1 }}{% endif %}
+                            {% endfor %}
+                        {% endwith %}
+                    </div>
+                    <div style="color: #666;">Confirmed Today</div>
+                </div>
+            </div>
+        </div>
+        
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: #666;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📅</div>
+            <h3>No appointments found</h3>
+            <p style="margin: 1rem 0;">There are no appointments scheduled at the moment.</p>
+            <a href="{% url 'book_appointment' %}" class="btn">Book First Appointment</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function updateStatus(appointmentId, newStatus) {
+    if (!newStatus) return;
+    
+    fetch(`/appointments/${appointmentId}/update-status/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({status: newStatus})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const statusBadge = document.getElementById(`status-${appointmentId}`);
+            statusBadge.className = `status-badge status-${newStatus}`;
+            statusBadge.textContent = newStatus.charAt(0).toUpperCase() + newStatus.slice(1);
+            
+            // Show success message
+            const message = document.createElement('div');
+            message.className = 'message success';
+            message.textContent = 'Appointment status updated successfully!';
+            message.style.position = 'fixed';
+            message.style.top = '20px';
+            message.style.right = '20px';
+            message.style.zIndex = '1000';
+            document.body.appendChild(message);
+            
+            setTimeout(() => {
+                message.remove();
+            }, 3000);
+        } else {
+            alert('Error updating status: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating status');
+    });
+}
+</script>
+{% endblock %}

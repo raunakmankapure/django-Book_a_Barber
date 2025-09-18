@@ -1,0 +1,136 @@
+{% extends 'appointments/base.html' %}
+
+{% block title %}Barber Dashboard - Classic Cuts Barbershop{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title" style="text-align: center; margin-bottom: 2rem;">Barber Dashboard</h1>
+
+    <div class="stats-grid">
+        {% for barber_data in barber_schedules %}
+        <div class="stat-card">
+            <h3 style="color: #1f2937; margin-bottom: 1rem;">{{ barber_data.barber.name }}</h3>
+            <p class="stat-label">Total Appointments</p>
+            <div class="stat-number" style="color: #ef4444;">{{ barber_data.total_appointments }}</div>
+        </div>
+        <div class="stat-card">
+            <h3 style="color: #1f2937; margin-bottom: 1rem;"></h3>
+            <p class="stat-label">Pending</p>
+            <div class="stat-number" style="color: #f59e0b;">{{ barber_data.pending_appointments }}</div>
+        </div>
+        <div class="stat-card">
+            <h3 style="color: #1f2937; margin-bottom: 1rem;"></h3>
+            <p class="stat-label">Confirmed</p>
+            <div class="stat-number" style="color: #3b82f6;">{{ barber_data.confirmed_appointments }}</div>
+        </div>
+        <div class="stat-card">
+            <h3 style="color: #1f2937; margin-bottom: 1rem;"></h3>
+            <p class="stat-label">Completed</p>
+            <div class="stat-number" style="color: #10b981;">{{ barber_data.completed_appointments }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% for barber_data in barber_schedules %}
+    <div class="card" style="margin-top: 2rem;">
+        <h2 class="card-title" style="margin-bottom: 1.5rem;">Schedule for {{ barber_data.barber.name }}</h2>
+        <p style="margin-bottom: 1rem; color: #4b5563;">Appointments from {{ start_date|date:"F d, Y" }} to {{ end_date|date:"F d, Y" }}</p>
+
+        {% for date, appointments_on_date in barber_data.schedule_by_date.items %}
+        <div style="margin-bottom: 2rem;">
+            <h3 style="color: #374151; margin-bottom: 1rem; {% if date == today %}color: #ef4444;{% endif %}">
+                {{ date|date:"l, F d, Y" }}
+                {% if date == today %}<span style="font-size: 0.9em; margin-left: 0.5rem;">(Today)</span>{% endif %}
+            </h3>
+            {% if appointments_on_date %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Customer</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appointment in appointments_on_date %}
+                        <tr>
+                            <td>{{ appointment.appointment_time|time:"g:i A" }}</td>
+                            <td>{{ appointment.customer_name }}</td>
+                            <td>{{ appointment.service.name }}</td>
+                            <td>
+                                <span class="status-badge status-{{ appointment.status }}" id="status-{{ appointment.id }}">
+                                    {{ appointment.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ appointment.notes|default:"-" }}</td>
+                            <td>
+                                <select onchange="updateAppointmentStatus({{ appointment.id }}, this.value)"
+                                        style="padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.85rem;">
+                                    <option value="">Update Status</option>
+                                    <option value="pending" {% if appointment.status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="confirmed" {% if appointment.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                                    <option value="completed" {% if appointment.status == 'completed' %}selected{% endif %}>Completed</option>
+                                    <option value="cancelled" {% if appointment.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                </select>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: #6b7280;">No appointments for this date.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function updateAppointmentStatus(appointmentId, newStatus) {
+        if (!newStatus) return;
+
+        fetch(`/appointments/${appointmentId}/update-status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({status: newStatus})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const statusBadge = document.getElementById(`status-${appointmentId}`);
+                statusBadge.className = `status-badge status-${newStatus}`;
+                statusBadge.textContent = newStatus.charAt(0).toUpperCase() + newStatus.slice(1);
+
+                // Show success message
+                const message = document.createElement('div');
+                message.className = 'message success';
+                message.textContent = 'Appointment status updated successfully!';
+                message.style.position = 'fixed';
+                message.style.top = '20px';
+                message.style.right = '20px';
+                message.style.zIndex = '1000';
+                document.body.appendChild(message);
+
+                setTimeout(() => {
+                    message.remove();
+                }, 3000);
+            } else {
+                alert('Error updating status: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating status');
+        });
+    }
+</script>
+{% endblock %}
